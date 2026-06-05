@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ShopEasy - Product Details</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: Arial, sans-serif; background: #f5f5f5; }
+    nav { background: #333; color: white; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; }
+    nav h1 { color: #ff6b35; }
+    nav a { color: white; text-decoration: none; margin-left: 20px; }
+    nav a:hover { color: #ff6b35; }
+    .container { max-width: 900px; margin: 40px auto; padding: 0 20px; }
+    .product-detail { background: white; border-radius: 10px; padding: 40px; box-shadow: 0 2px 20px rgba(0,0,0,0.1); display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+    .product-detail img { width: 100%; border-radius: 10px; }
+    .product-info h2 { font-size: 2em; color: #333; margin-bottom: 15px; }
+    .product-info p { color: #666; margin-bottom: 20px; line-height: 1.6; }
+    .product-info .price { font-size: 2em; color: #ff6b35; font-weight: bold; margin-bottom: 10px; }
+    .product-info .stock { color: #28a745; margin-bottom: 20px; }
+    .product-info .category { background: #f0f0f0; padding: 5px 15px; border-radius: 20px; display: inline-block; margin-bottom: 20px; color: #666; }
+    .add-cart-btn { background: #ff6b35; color: white; border: none; padding: 15px 40px; border-radius: 5px; font-size: 1.1em; cursor: pointer; width: 100%; }
+    .add-cart-btn:hover { background: #e55a25; }
+    .back-btn { display: inline-block; margin-bottom: 20px; color: #ff6b35; text-decoration: none; font-size: 1.1em; }
+    .message { text-align: center; margin-top: 15px; padding: 10px; border-radius: 5px; }
+    .success { background: #d4edda; color: #155724; }
+    @media(max-width: 600px) { .product-detail { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <nav>
+    <h1>🛒 ShopEasy</h1>
+    <div>
+      <a href="index.html">Home</a>
+      <a href="cart.html">Cart 🛒 <span id="cartCount">0</span></a>
+      <a href="login.html" id="loginLink">Login</a>
+      <a href="#" id="logoutLink" style="display:none" onclick="logout()">Logout</a>
+    </div>
+  </nav>
+
+  <div class="container">
+    <a href="index.html" class="back-btn">← Back to Products</a>
+    <div id="productDetail">Loading...</div>
+    <div id="message"></div>
+  </div>
+
+  <script>
+    // Check login
+    const token = localStorage.getItem('token');
+    if (token) {
+      document.getElementById('loginLink').style.display = 'none';
+      document.getElementById('logoutLink').style.display = 'inline';
+    }
+
+    // Update cart count
+    const cart = JSON.parse(localStorage.getItem('cart') || '[]');
+    document.getElementById('cartCount').textContent = cart.length;
+
+    // Get product ID from URL
+    const urlParams = new URLSearchParams(window.location.search);
+    const productId = urlParams.get('id');
+
+    // Load product
+    fetch(`http://localhost:5000/api/products/${productId}`)
+      .then(res => res.json())
+      .then(p => {
+        document.getElementById('productDetail').innerHTML = `
+          <div class="product-detail">
+            <img src="${p.image || 'https://via.placeholder.com/400'}" alt="${p.name}">
+            <div class="product-info">
+              <h2>${p.name}</h2>
+              <div class="category">📦 ${p.category}</div>
+              <p>${p.description}</p>
+              <div class="price">₹${p.price}</div>
+              <div class="stock">✅ ${p.stock} items in stock</div>
+              <button class="add-cart-btn" onclick="addToCart('${p._id}', '${p.name}', ${p.price})">
+                Add to Cart 🛒
+              </button>
+            </div>
+          </div>
+        `;
+      })
+      .catch(err => {
+        document.getElementById('productDetail').innerHTML = '<p style="color:red">Error loading product!</p>';
+      });
+
+    function addToCart(id, name, price) {
+      const cart = JSON.parse(localStorage.getItem('cart') || '[]');
+      cart.push({ id, name, price });
+      localStorage.setItem('cart', JSON.stringify(cart));
+      document.getElementById('cartCount').textContent = cart.length;
+      const message = document.getElementById('message');
+      message.className = 'message success';
+      message.textContent = name + ' added to cart! 🛒';
+    }
+
+    function logout() {
+      localStorage.removeItem('token');
+      localStorage.removeItem('cart');
+      localStorage.removeItem('user');
+      window.location.href = 'index.html';
+    }
+  </script>
+</body>
+</html>
